@@ -150,6 +150,9 @@ in {
 
   # List services that you want to enable:
 
+  # Enable RGB control for the HP OMEN TracerLED controller.
+  services.hardware.openrgb.enable = true;
+
   # Enable remote terminal access.
   services.openssh.enable = true;
   services.logrotate.enable = true;
