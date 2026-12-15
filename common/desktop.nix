@@ -14,6 +14,15 @@
 
   programs.firefox.enable = true;
 
+  # 1Password via the NixOS modules (not home.packages): the CLI module adds a
+  # setgid `onepassword-cli` wrapper in /run/wrappers/bin, which the desktop
+  # app requires before it will trust `op` for app integration.
+  programs._1password.enable = true;
+  programs._1password-gui = {
+    enable = true;
+    polkitPolicyOwners = ["mebaran"];
+  };
+
   hardware.uinput.enable = true;
 
   # Enable the KDE Plasma Desktop Environment.
