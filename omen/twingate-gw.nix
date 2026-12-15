@@ -27,6 +27,18 @@
   subnet = "10.89.0";
   hostAddress = "${subnet}.1";
   localAddress = "${subnet}.2";
+  httpsProxyPort = 3128;
+  httpsDomain = "rewardcloud.io";
+  subdomainPattern = "^([a-z0-9-]+[.])+${lib.replaceStrings ["."] ["[.]"] httpsDomain}[.]?$";
+  proxyPac = pkgs.writeText "${name}.pac" ''
+    function FindProxyForURL(url, host) {
+      var subdomain = new RegExp(${builtins.toJSON subdomainPattern}, "i");
+      if (url.indexOf("https:") === 0 && subdomain.test(host)) {
+        return "PROXY ${localAddress}:${toString httpsProxyPort}";
+      }
+      return "DIRECT";
+    }
+  '';
   forwardsDir = "/run/${name}";
   forwardsFile = "${forwardsDir}/forwards";
 
@@ -113,6 +125,18 @@ in {
 
   environment.systemPackages = [login];
 
+  programs.firefox.policies = {
+    Proxy = {
+      Mode = "autoConfig";
+      AutoConfigURL = "file://${proxyPac}";
+      Locked = true;
+    };
+    Preferences."network.proxy.failover_direct" = {
+      Value = false;
+      Status = "locked";
+    };
+  };
+
   systemd.tmpfiles.rules = ["d ${forwardsDir} 0755 mebaran users -"];
 
   # Runs under mebaran's (lingering) user manager.
@@ -166,6 +190,37 @@ in {
       networking.nameservers = ["1.1.1.1" "9.9.9.9"];
       # Only omen can reach eth0, and forwards may use any port.
       networking.firewall.trustedInterfaces = ["eth0"];
+
+      # Resolve CONNECT targets inside the container. Require an address from
+      # Twingate's Resource range so public DNS alone cannot authorize a tunnel.
+      systemd.services.twingate-https-proxy = {
+        description = "HTTPS proxy through Twingate";
+        wantedBy = ["multi-user.target"];
+        after = ["network-online.target" "twingate.service"];
+        wants = ["network-online.target"];
+        serviceConfig = let
+          squidConf = pkgs.writeText "twingate-squid.conf" ''
+            http_port ${localAddress}:${toString httpsProxyPort}
+            visible_hostname ${name}
+            acl omen src ${hostAddress}/32
+            acl https_port port 443
+            acl allowed_subdomains dstdom_regex -n -i ${subdomainPattern}
+            acl twingate_resource dst 100.96.0.0/12
+            http_access allow omen CONNECT https_port allowed_subdomains twingate_resource
+            http_access deny all
+            cache deny all
+            access_log none
+            cache_log /dev/stderr
+            pid_filename none
+          '';
+        in {
+          ExecStart = "${pkgs.squid}/bin/squid -N -f ${squidConf}";
+          DynamicUser = true;
+          RuntimeDirectory = "twingate-https-proxy";
+          WorkingDirectory = "/run/twingate-https-proxy";
+          Restart = "on-failure";
+        };
+      };
 
       # One socat per forward, each listening on its own address. Restarted
       # (and the address set rebuilt) whenever the forwards file changes.
