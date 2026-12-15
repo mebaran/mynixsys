@@ -401,11 +401,11 @@
         "stylix": "stylix"
       },
       "locked": {
-        "lastModified": 1797108204,
-        "narHash": "sha256-D+DKrqdIon2wG6yy7xz3W/Iebaamx2dQWtcK78fWx7Y=",
+        "lastModified": 1797354174,
+        "narHash": "sha256-UYX67U42jmNcIptyqjurZP+sFJfIbkG2aKqwMmGNrQM=",
         "owner": "mebaran",
         "repo": "mynixhome",
-        "rev": "0e79a70cbfe78ffeb1df54d8fcc9b2eaf1efa658",
+        "rev": "e6d4e2446d320335bafe5752ee169be85ad70ca8",
         "type": "github"
       },
       "original": {

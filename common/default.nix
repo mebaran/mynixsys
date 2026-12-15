@@ -3,6 +3,10 @@
     ./unfree.nix
   ];
 
+  # Home Manager runs with useGlobalPkgs, so unfree packages from mynixhome
+  # must be allowed here.
+  mynixsys.unfreePackages = ["1password-cli" "1password"];
+
   nix.settings = {
     experimental-features = ["nix-command" "flakes"];
     # System-wide caches: used by every user, trusted or not.
