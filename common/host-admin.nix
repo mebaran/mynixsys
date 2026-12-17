@@ -32,7 +32,7 @@ in {
   # Elevate via run0 (polkit) instead of nh's auto order (doas, sudo, run0, ...).
   # polkit shows the desktop agent's dialog when there's no TTY (e.g. agents
   # like Claude Code running `nh os switch`) and a text prompt over ssh.
-  environment.sessionVariables.NH_ELEVATION_STRATEGY = "/run/current-system/sw/bin/run0";
+  environment.sessionVariables.NH_ELEVATION_STRATEGY = lib.mkDefault "/run/current-system/sw/bin/run0";
 
   environment.systemPackages = [
     pkgs.home-manager

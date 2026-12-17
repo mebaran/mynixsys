@@ -10,6 +10,9 @@
   wsl.interop.register = true;
   wsl.useWindowsDriver = true;
 
+  # No polkit or desktop agent in WSL, so run0 can't authorize; use sudo.
+  environment.sessionVariables.NH_ELEVATION_STRATEGY = "sudo";
+
   # System state version (keep this as-is for compatibility)
   system.stateVersion = "24.11";
 }
